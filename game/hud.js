@@ -16,6 +16,17 @@ TB.textShadow = function (ctx, text, x, y, font, fill, align, baseline) {
   ctx.fillText(text, x, y);
 };
 
+/* Dark rounded panel (same ink/alpha as the minimap panel) behind HUD text
+   that can sit over the road, so dashes can't strike through the digits. */
+TB.roundPanel = function (ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  ctx.fillStyle = TB.C.panel;
+  ctx.fill();
+  ctx.strokeStyle = TB.C.ink; ctx.lineWidth = 2;
+  ctx.stroke();
+};
+
 TB.drawHUD = function (ctx) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (TB.state === 'title') { TB.drawTitle(ctx); return; }
@@ -42,8 +53,14 @@ TB.drawHUD = function (ctx) {
   var lastLap = TB.player.lap === TB.TOTAL_LAPS;
   var timeColor = lastLap ? TB.C.magenta : TB.C.cream;
   var timeStr = TB.fmtTime(TB.state === 'finished' ? TB.results.total : TB.raceTime);
-  TB.textShadow(ctx, timeStr, 800, 56, '400 30px ' + TB.FONT_MONO, timeColor, 'center');
   var bestStr = 'BEST ' + TB.fmtTime(p.bestLap);
+  ctx.font = '400 30px ' + TB.FONT_MONO;
+  var timeW = ctx.measureText(timeStr).width;
+  ctx.font = '400 16px ' + TB.FONT;
+  var bestW = ctx.measureText(bestStr).width;
+  var timerW = Math.ceil(Math.max(timeW, bestW)) + 36;
+  TB.roundPanel(ctx, 800 - timerW / 2, 18, timerW, 84, 12);
+  TB.textShadow(ctx, timeStr, 800, 56, '400 30px ' + TB.FONT_MONO, timeColor, 'center');
   TB.textShadow(ctx, bestStr, 800, 82, '400 16px ' + TB.FONT, TB.C.cream, 'center');
   /* --- bottom-left: position --- */
   var posColor = TB.playerRank === 1 ? TB.C.gold : TB.C.cream;
@@ -69,6 +86,12 @@ TB.drawHUD = function (ctx) {
     var alpha = TB.clamp(remain / 0.4, 0, 1);
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.font = '400 34px ' + TB.FONT;
+    var msgW = ctx.measureText(TB.message.text).width;
+    var subW = 0;
+    if (TB.message.sub) { ctx.font = '400 18px ' + TB.FONT; subW = ctx.measureText(TB.message.sub).width; }
+    var msgPanelW = Math.ceil(Math.max(msgW, subW)) + 36;
+    TB.roundPanel(ctx, 800 - msgPanelW / 2, 748, msgPanelW, 96, 12);
     TB.textShadow(ctx, TB.message.text, 800, 790, '400 34px ' + TB.FONT, TB.message.color, 'center');
     if (TB.message.sub) TB.textShadow(ctx, TB.message.sub, 800, 824, '400 18px ' + TB.FONT, TB.C.cream, 'center');
     ctx.restore();
